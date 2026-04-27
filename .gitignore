@@ -1,6 +1,7 @@
 node_modules/
 dist/
 input/svgs/
+unicode-map.json
 
 # Descomentar si la fuente de texto es propietaria:
 font-config.json
