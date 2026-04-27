@@ -7,45 +7,35 @@
   <title>{{ name }}</title>
   <style>
     @font-face {
-      font-family: 'icons-after';
+      font-family: '{{ name }}';
       src: url('{{ name }}.woff2') format('woff2'),
            url('{{ name }}.woff') format('woff'),
            url('{{ name }}.ttf') format('truetype');
-      font-weight: 400;
+      font-weight: normal;
       font-style: normal;
     }
 
+    {{#if templates.sourceFontPath}}
     @font-face {
-      font-family: 'icons-before';
-      src: url('{{ name }}-before.woff2') format('woff2');
-      font-weight: 400;
-      font-style: normal;
-    }
-
-    @font-face {
-      font-family: 'BTG Sans';
-      src: url('../fonts/btgpactual-sans.woff2') format('woff2-variations');
+      font-family: 'TextFont';
+      src: url('{{ templates.sourceFontPath }}') format('woff2-variations'),
+           url('{{ templates.sourceFontPath }}') format('woff2');
       font-weight: 100 1000;
       font-style: normal;
       font-display: swap;
     }
+    {{/if}}
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'BTG Sans', sans-serif;
+      font-family: {{#if templates.sourceFontPath}}'TextFont', {{/if}}system-ui, sans-serif;
       background: #f5f5f3;
       color: #1a1a1a;
       padding: 2rem;
     }
 
-    h1 {
-      font-size: 1.1rem;
-      font-weight: 500;
-      color: #999;
-      margin-bottom: 1.5rem;
-    }
-
+    h1 { font-size: 1.1rem; font-weight: 500; color: #999; margin-bottom: 1.5rem; }
     h1 span { color: #1a1a1a; }
 
     /* ── Controls ── */
@@ -61,11 +51,7 @@
       margin-bottom: 1.5rem;
     }
 
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
+    .control-group { display: flex; flex-direction: column; gap: 5px; }
 
     .control-label {
       font-size: 10px;
@@ -75,7 +61,7 @@
     }
 
     input[type="text"], select {
-      font-family: 'BTG Sans', sans-serif;
+      font-family: inherit;
       font-size: 14px;
       padding: 7px 10px;
       border: 1px solid #e0e0e0;
@@ -124,13 +110,16 @@
     .dot-blue   { background: rgba(59, 130, 246, 0.8); }
     .dot-green  { background: rgba(16, 185, 129, 0.8); }
     .dot-orange { background: rgba(234, 88, 12, 0.8);  }
+    .dot-border {
+      width: 9px; height: 9px;
+      border: 1.5px dashed #aaa;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
 
     /* ── Grid ── */
-    .meta {
-      font-size: 11px;
-      color: #aaa;
-      margin-bottom: 0.75rem;
-    }
+    .meta { font-size: 11px; color: #aaa; margin-bottom: 0.75rem; }
 
     .icon-grid {
       display: grid;
@@ -153,52 +142,60 @@
     .icon-card:hover { border-color: #bbb; }
     .icon-card.flash { border-color: #1a1a1a; }
 
-    /* ── Comparison rows ── */
-    /* Each row uses inline baseline alignment — the natural way browsers lay out text */
-    .compare-row {
-      position: relative;
-      display: block;         /* block container so the inline content establishes its own line */
+    /* ── Standard icon pattern ── */
+    /* Individual .icon-name::before { content } rules are injected by JS at runtime */
+    .icon {
+      font-family: '{{ name }}', sans-serif;
+      font-style: normal;
+      font-weight: normal;
       line-height: 1;
-      white-space: nowrap;
+      display: inline-block;
     }
 
-    .row-icon {
-      font-style: normal;
-      font-weight: 400;
-      line-height: 1;
-      display: inline;
-      vertical-align: baseline;
+    /*
+      -webkit-font-smoothing and -moz-osx-font-smoothing are NOT inherited,
+      so they must be set explicitly on ::before — not just on .icon.
+      font-family is also declared here to guarantee it applies even when
+      another rule in the cascade sets font-family on the element.
+    */
+    .icon::before {
+      font-family: '{{ name }}', sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
 
-    .row-icon.before { font-family: 'icons-before', sans-serif; }
-    .row-icon.after  { font-family: 'icons-after',  sans-serif; }
+    /* ── Preview row ── */
+    .compare-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
 
     .row-text {
-      font-family: 'BTG Sans', sans-serif;
+      font-family: {{#if templates.sourceFontPath}}'TextFont', {{/if}}system-ui, sans-serif;
       line-height: 1;
-      display: inline;
+      white-space: nowrap;
+    }
+
+    /*
+      Baseline marker: a 0×0 inline-block that sits at the text baseline.
+      Placed inside .row-text so vertical-align:baseline works in the
+      inline formatting context of the text span (not the flex container).
+      After render we measure its position via getBoundingClientRect().
+    */
+    .bl-marker {
+      display: inline-block;
+      width: 0;
+      height: 0;
+      overflow: hidden;
       vertical-align: baseline;
     }
 
-    /* version label */
-    .row-label {
-      font-size: 9px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      font-family: 'BTG Sans', sans-serif;
-      display: block;
-      margin-bottom: 3px;
-    }
-
-    .row-label.before { color: #bbb; }
-    .row-label.after  { color: #2e7d32; }
-
-    /* guides — drawn as absolute lines over the compare-row */
+    /* ── Guides ── */
     .guide-baseline, .guide-xcenter, .guide-capcenter {
       position: absolute;
-      left: -2px; right: -2px;
+      left: 0; right: 0;
       height: 1px;
       pointer-events: none;
     }
@@ -207,39 +204,35 @@
     .guide-xcenter   { background: rgba(16, 185, 129, 0.7); }
     .guide-capcenter { background: rgba(234, 88, 12, 0.7);  }
 
-    /* divider between before/after rows */
-    .row-divider {
-      border: none;
-      border-top: 1px dashed #f0f0f0;
-      margin: 4px 0;
+    /* ── Border debug ── */
+    body.show-borders .compare-row {
+      outline: 1px dashed rgba(128, 0, 200, 0.35);
     }
 
-    /* card footer */
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 4px;
-      border-top: 1px solid #f5f5f3;
+    body.show-borders .icon {
+      outline: 1px dashed rgba(37, 99, 235, 0.45);
+    }
+
+    body.show-borders .row-text {
+      outline: 1px dashed rgba(5, 150, 105, 0.45);
     }
 
     .icon-name {
       font-size: 10px;
-      color: #aaa;
+      font-weight: 500;
+      color: #555;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 70%;
     }
 
     .icon-cp {
       font-size: 10px;
-      color: #ccc;
+      color: #bbb;
       font-family: monospace;
-      flex-shrink: 0;
     }
 
-    /* toast */
+    /* ── Toast ── */
     .toast {
       position: fixed;
       bottom: 1.5rem;
@@ -261,7 +254,7 @@
 </head>
 <body>
 
-  <h1><span>{{ name }}</span> — before / after BTG Sans metrics</h1>
+  <h1><span>{{ name }}</span> — icon font preview</h1>
 
   <div class="controls">
     <div class="control-group">
@@ -296,7 +289,7 @@
     </div>
 
     <div class="control-group guides-group">
-      <div class="control-label">Guías BTG Sans</div>
+      <div class="control-label">Guías</div>
       <label>
         <input type="checkbox" id="guide-baseline" checked />
         <span class="dot dot-blue"></span> baseline
@@ -308,6 +301,10 @@
       <label>
         <input type="checkbox" id="guide-capcenter" checked />
         <span class="dot dot-orange"></span> ½ cap height
+      </label>
+      <label>
+        <input type="checkbox" id="show-borders" />
+        <span class="dot-border"></span> contenedores
       </label>
     </div>
   </div>
@@ -323,15 +320,93 @@
       {{/each}}
     ]
 
-    // BTG Sans metrics (UPM=1000) used to position guides
-    // Guide bottom = (descent + offset_above_baseline) / UPM * iconSize
-    const UPM = 1000, DESCENT = 200, X_HEIGHT = 500, CAP_HEIGHT = 700
+    // ── Inject ::before rules for each icon ───────────────────────────────────
+    // Standard pattern: <i class="icon icon-name"></i>
+    ;(function () {
+      // Double-class selector (.icon.icon-NAME) ensures the rule only matches
+      // <i class="icon icon-name"> elements — not UI elements like .icon-card,
+      // .icon-name, or .icon-grid that happen to share the "icon-" prefix.
+      const rules = icons.map(({ name: n, cp }) =>
+        `.icon.icon-${n}::before { content: "\\${cp.toString(16).padStart(4, '0')}"; }`
+      ).join('\n')
+      const s = document.createElement('style')
+      s.textContent = rules
+      document.head.appendChild(s)
+    })()
 
-    function guideBottom(offsetAboveBaseline, iSize) {
-      return (DESCENT + offsetAboveBaseline) / UPM * iSize
+    // ── Metrics (injected from font-config.json) ──────────────────────────────
+    // Used to calculate cap-height and x-height offsets above the measured baseline.
+    {{#if templates.metrics}}
+    const METRICS = {
+      upm:       {{ templates.metrics.unitsPerEm }},
+      xHeight:   {{ templates.metrics.xHeight }},
+      capHeight: {{ templates.metrics.capHeight }},
+    }
+    {{else}}
+    const METRICS = null
+    {{/if}}
+
+    function getFallbackMetrics(textSize) {
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.font  = `${textSize}px system-ui, sans-serif`
+      return {
+        upm:       textSize,
+        capHeight: ctx.measureText('H').actualBoundingBoxAscent ?? textSize * 0.7,
+        xHeight:   ctx.measureText('x').actualBoundingBoxAscent ?? textSize * 0.5,
+      }
     }
 
+    // ── Guide injection (post-paint) ──────────────────────────────────────────
+    //
+    // The flex row (.compare-row + align-items:center) makes it impossible to
+    // calculate the baseline position purely from font metrics — the row height
+    // depends on whichever element (icon or text) is taller.
+    //
+    // Instead, each row contains a .bl-marker (0×0, vertical-align:baseline)
+    // inside .row-text. After the browser paints, getBoundingClientRect() on the
+    // marker gives its exact screen position = the text's baseline. Guides are
+    // then appended as absolutely-positioned divs using that measurement.
+    //
+    // Cap-height and x-height offsets are scaled from text metrics × textSize.
+
+    function positionGuides(row, textSize, showBase, showXC, showCapC) {
+      const marker = row.querySelector('.bl-marker')
+      if (!marker) return
+
+      const rowRect    = row.getBoundingClientRect()
+      const markerRect = marker.getBoundingClientRect()
+      // Distance from the row's bottom edge to the text baseline (in px)
+      const baseline   = rowRect.bottom - markerRect.bottom
+
+      const m     = METRICS ?? getFallbackMetrics(textSize)
+      const scale = textSize / m.upm
+
+      if (showBase) {
+        const g = document.createElement('div')
+        g.className = 'guide-baseline'
+        g.style.bottom = baseline.toFixed(2) + 'px'
+        row.appendChild(g)
+      }
+      if (showXC) {
+        const g = document.createElement('div')
+        g.className = 'guide-xcenter'
+        g.style.bottom = (baseline + m.xHeight   / 2 * scale).toFixed(2) + 'px'
+        row.appendChild(g)
+      }
+      if (showCapC) {
+        const g = document.createElement('div')
+        g.className = 'guide-capcenter'
+        g.style.bottom = (baseline + m.capHeight / 2 * scale).toFixed(2) + 'px'
+        row.appendChild(g)
+      }
+    }
+
+    // ── Render ────────────────────────────────────────────────────────────────
+
+    let renderVersion = 0
+
     function render() {
+      const v        = ++renderVersion
       const text     = document.getElementById('text-input').value || 'Texto'
       const textSize = +document.getElementById('text-size').value
       const iconSize = +document.getElementById('icon-size').value
@@ -340,46 +415,26 @@
       const showXC   = document.getElementById('guide-xcenter').checked
       const showCapC = document.getElementById('guide-capcenter').checked
 
-      // Guide positions for the icon element (icon establishes the line box height)
-      const bBase = guideBottom(0, iconSize).toFixed(2)
-      const bXC   = guideBottom(X_HEIGHT / 2, iconSize).toFixed(2)
-      const bCapC = guideBottom(CAP_HEIGHT / 2, iconSize).toFixed(2)
-
-      const guides = [
-        showBase ? `<div class="guide-baseline"  style="bottom:${bBase}px;"></div>` : '',
-        showXC   ? `<div class="guide-xcenter"   style="bottom:${bXC}px;"></div>`   : '',
-        showCapC ? `<div class="guide-capcenter" style="bottom:${bCapC}px;"></div>` : '',
-      ].join('')
-
       const grid = document.getElementById('icon-grid')
       document.getElementById('meta').textContent = `${icons.length} íconos`
       grid.innerHTML = ''
 
       icons.forEach(icon => {
-        const char = String.fromCodePoint(icon.cp)
         const hex  = icon.cp.toString(16).toUpperCase().padStart(4, '0')
 
         const card = document.createElement('div')
         card.className = 'icon-card'
+
+        // Standard icon pattern: <i class="icon icon-name"></i>
+        // The ::before content is injected via the CSS rules above.
+        // .bl-marker sits at the text baseline; measured after paint.
         card.innerHTML = `
-          <span class="row-label before">antes — default</span>
+          <span class="icon-name">${icon.name}</span>
           <div class="compare-row">
-            <span class="row-icon before" style="font-size:${iconSize}px;">${char}</span><span class="row-text" style="font-size:${textSize}px;font-weight:${weight};">${text}</span>
-            ${guides}
+            <i class="icon icon-${icon.name}" style="font-size:${iconSize}px;"></i>
+            <span class="row-text" style="font-size:${textSize}px;font-weight:${weight};">${text}<span class="bl-marker"></span></span>
           </div>
-
-          <hr class="row-divider">
-
-          <span class="row-label after">después — BTG Sans</span>
-          <div class="compare-row">
-            <span class="row-icon after" style="font-size:${iconSize}px;">${char}</span><span class="row-text" style="font-size:${textSize}px;font-weight:${weight};">${text}</span>
-            ${guides}
-          </div>
-
-          <div class="card-footer">
-            <span class="icon-name">${icon.name}</span>
-            <span class="icon-cp">U+${hex}</span>
-          </div>
+          <span class="icon-cp">U+${hex}</span>
         `
 
         card.onclick = () => {
@@ -392,14 +447,28 @@
 
         grid.appendChild(card)
       })
+
+      // Measure and inject guides after the browser has painted the new layout.
+      // The version check discards stale callbacks from rapid slider interaction.
+      requestAnimationFrame(() => {
+        if (renderVersion !== v) return
+        grid.querySelectorAll('.compare-row').forEach(row => {
+          positionGuides(row, textSize, showBase, showXC, showCapC)
+        })
+      })
     }
 
-    function showToast(text) {
+    function showToast(msg) {
       const toast = document.getElementById('toast')
-      toast.textContent = `Copiado: .${text}`
+      toast.textContent = `Copiado: .${msg}`
       toast.classList.add('show')
       setTimeout(() => toast.classList.remove('show'), 2000)
     }
+
+    // Borders toggle doesn't need a re-render — just toggles a body class
+    document.getElementById('show-borders').addEventListener('change', function () {
+      document.body.classList.toggle('show-borders', this.checked)
+    })
 
     document.getElementById('text-input').addEventListener('input', render)
     document.getElementById('weight-select').addEventListener('change', render)
@@ -407,12 +476,12 @@
     document.getElementById('guide-xcenter').addEventListener('change', render)
     document.getElementById('guide-capcenter').addEventListener('change', render)
 
-    document.getElementById('text-size').addEventListener('input', function() {
+    document.getElementById('text-size').addEventListener('input', function () {
       document.getElementById('text-size-val').textContent = this.value + 'px'
       render()
     })
 
-    document.getElementById('icon-size').addEventListener('input', function() {
+    document.getElementById('icon-size').addEventListener('input', function () {
       document.getElementById('icon-size-val').textContent = this.value + 'px'
       render()
     })

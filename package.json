@@ -1,6 +1,8 @@
 {
   "scripts": {
-    "build": "npx fantasticon --config fantasticon.before.config.js && npx fantasticon --config fantasticon.config.js && python3 scripts/patch-metrics.py dist/icomoon-orquestraV4.ttf"
+    "setup":      "python3 scripts/1-extract-metrics.py",
+    "build":      "node scripts/2-build.js && python3 scripts/patch-metrics.py && python3 scripts/optimize.py",
+    "build:bare": "node scripts/2-build.js && python3 scripts/optimize.py"
   },
   "dependencies": {
     "fantasticon": "^4.1.0",

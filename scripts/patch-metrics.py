@@ -1,100 +1,95 @@
 #!/usr/bin/env python3
 """
 patch-metrics.py
-Patches the icon font TTF so its vertical metrics match BTG Sans exactly.
-Run after fantasticon generates the TTF; re-export woff/woff2 from the patched TTF.
+Reads font-config.json and patches the generated TTF so its vertical metrics
+match the source font exactly. Re-exports woff and woff2 from the patched TTF.
 
-BTG Sans reference metrics (UPM 1000):
-  OS/2 Typo  Ascender: 940   Descender: -260  LineGap: 0
-  OS/2 Win   Ascent:  1000   Descent:    390
-  hhea       Ascender: 940   Descender: -260  LineGap: 0
-  capHeight: 700   xHeight: 500
+Run after 2-build.js. Called automatically by `npm run build`.
+If font-config.json does not exist, prints a notice and exits cleanly.
 
-Usage:
-  python3 scripts/patch-metrics.py dist/icomoon-orquestraV4.ttf
+Usage (direct):
+  python3 scripts/patch-metrics.py
 """
 
-import sys
+import json
 import os
+import sys
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.woff2 import compress
 
-# ── Target metrics (mirror BTG Sans) ────────────────────────────────────────
-TARGET = {
-    # head
-    "unitsPerEm": 1000,
-    # OS/2
-    "sTypoAscender":  940,
-    "sTypoDescender": -260,
-    "sTypoLineGap":   0,
-    "usWinAscent":    1000,
-    "usWinDescent":   390,   # stored as positive in OS/2
-    "sxHeight":       500,
-    "sCapHeight":     700,
-    # hhea
-    "hhea_ascent":    940,
-    "hhea_descent":   -260,
-    "hhea_lineGap":   0,
-}
+CONFIG_PATH = "font-config.json"
 
-def patch(ttf_path):
-    print(f"Loading {ttf_path} ...")
+
+def load_config():
+    if not os.path.exists(CONFIG_PATH):
+        print(f"[patch-metrics] No {CONFIG_PATH} found — skipping metric patch.")
+        sys.exit(0)
+    with open(CONFIG_PATH) as f:
+        return json.load(f)
+
+
+def patch(config):
+    name       = config["icon_font_name"]
+    output_dir = config["output_dir"]
+    m          = config["metrics"]
+
+    ttf_path = os.path.join(output_dir, f"{name}.ttf")
+    if not os.path.exists(ttf_path):
+        print(f"[patch-metrics] TTF not found: {ttf_path}", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Patching {ttf_path} …")
     font = TTFont(ttf_path)
 
-    head = font["head"]
     os2  = font["OS/2"]
     hhea = font["hhea"]
 
-    # ── head ────────────────────────────────────────────────────────────────
-    old_upm = head.unitsPerEm
-    head.unitsPerEm = TARGET["unitsPerEm"]
-
-    # ── OS/2 ────────────────────────────────────────────────────────────────
-    os2.sTypoAscender  = TARGET["sTypoAscender"]
-    os2.sTypoDescender = TARGET["sTypoDescender"]
-    os2.sTypoLineGap   = TARGET["sTypoLineGap"]
-    os2.usWinAscent    = TARGET["usWinAscent"]
-    os2.usWinDescent   = TARGET["usWinDescent"]
-    os2.sxHeight       = TARGET["sxHeight"]
-    os2.sCapHeight     = TARGET["sCapHeight"]
-
-    # fsSelection bit 7 (USE_TYPO_METRICS) — tells the browser to use
-    # Typo metrics for line-height instead of Win metrics.
+    # OS/2 Typo
+    os2.sTypoAscender  = m["typoAscender"]
+    os2.sTypoDescender = m["typoDescender"]
+    os2.sTypoLineGap   = m["typoLineGap"]
+    # OS/2 Win
+    os2.usWinAscent  = m["winAscent"]
+    os2.usWinDescent = m["winDescent"]   # stored as positive in spec
+    # OS/2 cap/x
+    os2.sCapHeight = m["capHeight"]
+    os2.sxHeight   = m["xHeight"]
+    # USE_TYPO_METRICS — tells browsers to use Typo metrics for line-height
     os2.fsSelection |= (1 << 7)
 
-    # ── hhea ────────────────────────────────────────────────────────────────
-    hhea.ascent   = TARGET["hhea_ascent"]
-    hhea.descent  = TARGET["hhea_descent"]
-    hhea.lineGap  = TARGET["hhea_lineGap"]
+    # hhea
+    hhea.ascent  = m["hheaAscender"]
+    hhea.descent = m["hheaDescender"]
+    hhea.lineGap = m["hheaLineGap"]
 
-    # ── Save patched TTF ─────────────────────────────────────────────────────
+    # Save patched TTF
     font.save(ttf_path)
-    print(f"  ✔ Patched TTF saved: {ttf_path}")
+    ttf_kb = os.path.getsize(ttf_path) / 1024
+    print(f"  ✔ TTF saved:   {ttf_path}  ({ttf_kb:.1f} kB)")
 
-    # ── Export woff2 from patched TTF ────────────────────────────────────────
-    woff2_path = ttf_path.replace(".ttf", ".woff2")
+    # Re-export woff2
+    woff2_path = os.path.join(output_dir, f"{name}.woff2")
     compress(ttf_path, woff2_path)
-    print(f"  ✔ woff2 exported:    {woff2_path}")
+    woff2_kb = os.path.getsize(woff2_path) / 1024
+    print(f"  ✔ woff2:       {woff2_path}  ({woff2_kb:.1f} kB)")
 
-    # ── Export woff from patched TTF ─────────────────────────────────────────
-    woff_path = ttf_path.replace(".ttf", ".woff")
+    # Re-export woff
+    woff_path = os.path.join(output_dir, f"{name}.woff")
     font_woff = TTFont(ttf_path)
     font_woff.flavor = "woff"
     font_woff.save(woff_path)
-    print(f"  ✔ woff  exported:    {woff_path}")
+    woff_kb = os.path.getsize(woff_path) / 1024
+    print(f"  ✔ woff:        {woff_path}  ({woff_kb:.1f} kB)")
 
-    # ── Summary ──────────────────────────────────────────────────────────────
     print()
     print("  Metrics applied:")
-    print(f"    UPM:               {old_upm} → {TARGET['unitsPerEm']}")
-    print(f"    OS/2 Typo:         {TARGET['sTypoAscender']} / {TARGET['sTypoDescender']} / gap {TARGET['sTypoLineGap']}")
-    print(f"    OS/2 Win:          {TARGET['usWinAscent']} / {TARGET['usWinDescent']}")
-    print(f"    hhea:              {TARGET['hhea_ascent']} / {TARGET['hhea_descent']} / gap {TARGET['hhea_lineGap']}")
-    print(f"    capHeight:         {TARGET['sCapHeight']}   xHeight: {TARGET['sxHeight']}")
-    print(f"    USE_TYPO_METRICS:  set (fsSelection bit 7)")
+    print(f"    OS/2 Typo:        {m['typoAscender']} / {m['typoDescender']} / gap {m['typoLineGap']}")
+    print(f"    OS/2 Win:         {m['winAscent']} / {m['winDescent']}")
+    print(f"    capHeight:        {m['capHeight']}   xHeight: {m['xHeight']}")
+    print(f"    hhea:             {m['hheaAscender']} / {m['hheaDescender']} / gap {m['hheaLineGap']}")
+    print(f"    USE_TYPO_METRICS: set (fsSelection bit 7)")
+
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python3 scripts/patch-metrics.py <path-to.ttf>")
-        sys.exit(1)
-    patch(sys.argv[1])
+    config = load_config()
+    patch(config)
