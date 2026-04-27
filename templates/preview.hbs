@@ -121,13 +121,13 @@
     /* ── Grid ── */
     .meta { font-size: 11px; color: #aaa; margin-bottom: 0.75rem; }
 
-    .icon-grid {
+    .glyph-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 6px;
     }
 
-    .icon-card {
+    .glyph-card {
       background: white;
       border: 1px solid #eee;
       border-radius: 8px;
@@ -139,11 +139,11 @@
       transition: border-color 0.12s;
     }
 
-    .icon-card:hover { border-color: #bbb; }
-    .icon-card.flash { border-color: #1a1a1a; }
+    .glyph-card:hover { border-color: #bbb; }
+    .glyph-card.flash { border-color: #1a1a1a; }
 
     /* ── Standard icon pattern ── */
-    /* Individual .icon-name::before { content } rules are injected by JS at runtime */
+    /* Individual .glyph-name::before { content } rules are injected by JS at runtime */
     .icon {
       font-family: '{{ name }}', sans-serif;
       font-style: normal;
@@ -217,7 +217,7 @@
       outline: 1px dashed rgba(5, 150, 105, 0.45);
     }
 
-    .icon-name {
+    .glyph-name {
       font-size: 10px;
       font-weight: 500;
       color: #555;
@@ -226,7 +226,7 @@
       text-overflow: ellipsis;
     }
 
-    .icon-cp {
+    .glyph-cp {
       font-size: 10px;
       color: #bbb;
       font-family: monospace;
@@ -310,7 +310,7 @@
   </div>
 
   <div class="meta" id="meta"></div>
-  <div class="icon-grid" id="icon-grid"></div>
+  <div class="glyph-grid" id="glyph-grid"></div>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -318,14 +318,14 @@
       {{#each assets}}
       { name: "{{@key}}", cp: {{lookup ../codepoints @key}} },
       {{/each}}
-    ]
+    ].sort((a, b) => a.name.localeCompare(b.name))
 
     // ── Inject ::before rules for each icon ───────────────────────────────────
-    // Standard pattern: <i class="icon icon-name"></i>
+    // Standard pattern: <i class="icon glyph-name"></i>
     ;(function () {
       // Double-class selector (.icon.icon-NAME) ensures the rule only matches
-      // <i class="icon icon-name"> elements — not UI elements like .icon-card,
-      // .icon-name, or .icon-grid that happen to share the "icon-" prefix.
+      // <i class="icon glyph-name"> elements — not UI elements like .glyph-card,
+      // .glyph-name, or .glyph-grid that happen to share the "icon-" prefix.
       const rules = icons.map(({ name: n, cp }) =>
         `.icon.icon-${n}::before { content: "\\${cp.toString(16).padStart(4, '0')}"; }`
       ).join('\n')
@@ -415,7 +415,7 @@
       const showXC   = document.getElementById('guide-xcenter').checked
       const showCapC = document.getElementById('guide-capcenter').checked
 
-      const grid = document.getElementById('icon-grid')
+      const grid = document.getElementById('glyph-grid')
       document.getElementById('meta').textContent = `${icons.length} íconos`
       grid.innerHTML = ''
 
@@ -423,18 +423,18 @@
         const hex  = icon.cp.toString(16).toUpperCase().padStart(4, '0')
 
         const card = document.createElement('div')
-        card.className = 'icon-card'
+        card.className = 'glyph-card'
 
-        // Standard icon pattern: <i class="icon icon-name"></i>
+        // Standard icon pattern: <i class="icon glyph-name"></i>
         // The ::before content is injected via the CSS rules above.
         // .bl-marker sits at the text baseline; measured after paint.
         card.innerHTML = `
-          <span class="icon-name">${icon.name}</span>
+          <span class="glyph-name">${icon.name}</span>
           <div class="compare-row">
             <i class="icon icon-${icon.name}" style="font-size:${iconSize}px;"></i>
             <span class="row-text" style="font-size:${textSize}px;font-weight:${weight};">${text}<span class="bl-marker"></span></span>
           </div>
-          <span class="icon-cp">U+${hex}</span>
+          <span class="glyph-cp">U+${hex}</span>
         `
 
         card.onclick = () => {
