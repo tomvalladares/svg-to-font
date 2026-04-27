@@ -1,0 +1,423 @@
+{{! templates/preview.hbs }}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ name }}</title>
+  <style>
+    @font-face {
+      font-family: 'icons-after';
+      src: url('{{ name }}.woff2') format('woff2'),
+           url('{{ name }}.woff') format('woff'),
+           url('{{ name }}.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: 'icons-before';
+      src: url('{{ name }}-before.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: 'BTG Sans';
+      src: url('../fonts/btgpactual-sans.woff2') format('woff2-variations');
+      font-weight: 100 1000;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'BTG Sans', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #999;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 span { color: #1a1a1a; }
+
+    /* ── Controls ── */
+    .controls {
+      background: white;
+      border: 1px solid #e8e8e8;
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      align-items: flex-end;
+      margin-bottom: 1.5rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #999;
+    }
+
+    input[type="text"], select {
+      font-family: 'BTG Sans', sans-serif;
+      font-size: 14px;
+      padding: 7px 10px;
+      border: 1px solid #e0e0e0;
+      border-radius: 7px;
+      background: white;
+      color: #1a1a1a;
+      outline: none;
+      min-width: 160px;
+    }
+
+    input[type="text"]:focus, select:focus { border-color: #aaa; }
+
+    .size-control { display: flex; align-items: center; gap: 8px; }
+
+    input[type="range"] {
+      width: 110px;
+      accent-color: #1a1a1a;
+      cursor: pointer;
+    }
+
+    .size-val {
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: #555;
+      min-width: 34px;
+    }
+
+    .guides-group { display: flex; flex-direction: column; gap: 6px; }
+
+    .guides-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #666;
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-blue   { background: rgba(59, 130, 246, 0.8); }
+    .dot-green  { background: rgba(16, 185, 129, 0.8); }
+    .dot-orange { background: rgba(234, 88, 12, 0.8);  }
+
+    /* ── Grid ── */
+    .meta {
+      font-size: 11px;
+      color: #aaa;
+      margin-bottom: 0.75rem;
+    }
+
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 6px;
+    }
+
+    .icon-card {
+      background: white;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+
+    .icon-card:hover { border-color: #bbb; }
+    .icon-card.flash { border-color: #1a1a1a; }
+
+    /* ── Comparison rows ── */
+    /* Each row uses inline baseline alignment — the natural way browsers lay out text */
+    .compare-row {
+      position: relative;
+      display: block;         /* block container so the inline content establishes its own line */
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .row-icon {
+      font-style: normal;
+      font-weight: 400;
+      line-height: 1;
+      display: inline;
+      vertical-align: baseline;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .row-icon.before { font-family: 'icons-before', sans-serif; }
+    .row-icon.after  { font-family: 'icons-after',  sans-serif; }
+
+    .row-text {
+      font-family: 'BTG Sans', sans-serif;
+      line-height: 1;
+      display: inline;
+      vertical-align: baseline;
+    }
+
+    /* version label */
+    .row-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: 'BTG Sans', sans-serif;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .row-label.before { color: #bbb; }
+    .row-label.after  { color: #2e7d32; }
+
+    /* guides — drawn as absolute lines over the compare-row */
+    .guide-baseline, .guide-xcenter, .guide-capcenter {
+      position: absolute;
+      left: -2px; right: -2px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .guide-baseline  { background: rgba(59, 130, 246, 0.7); }
+    .guide-xcenter   { background: rgba(16, 185, 129, 0.7); }
+    .guide-capcenter { background: rgba(234, 88, 12, 0.7);  }
+
+    /* divider between before/after rows */
+    .row-divider {
+      border: none;
+      border-top: 1px dashed #f0f0f0;
+      margin: 4px 0;
+    }
+
+    /* card footer */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 1px solid #f5f5f3;
+    }
+
+    .icon-name {
+      font-size: 10px;
+      color: #aaa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 70%;
+    }
+
+    .icon-cp {
+      font-size: 10px;
+      color: #ccc;
+      font-family: monospace;
+      flex-shrink: 0;
+    }
+
+    /* toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a1a;
+      color: white;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <h1><span>{{ name }}</span> — before / after BTG Sans metrics</h1>
+
+  <div class="controls">
+    <div class="control-group">
+      <div class="control-label">Texto</div>
+      <input type="text" id="text-input" value="Balance" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Tamaño texto</div>
+      <div class="size-control">
+        <input type="range" id="text-size" min="10" max="64" value="24" />
+        <span class="size-val" id="text-size-val">24px</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Tamaño ícono</div>
+      <div class="size-control">
+        <input type="range" id="icon-size" min="10" max="64" value="24" />
+        <span class="size-val" id="icon-size-val">24px</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Peso</div>
+      <select id="weight-select">
+        <option value="300">300 Light</option>
+        <option value="400" selected>400 Regular</option>
+        <option value="500">500 Medium</option>
+        <option value="700">700 Bold</option>
+      </select>
+    </div>
+
+    <div class="control-group guides-group">
+      <div class="control-label">Guías BTG Sans</div>
+      <label>
+        <input type="checkbox" id="guide-baseline" checked />
+        <span class="dot dot-blue"></span> baseline
+      </label>
+      <label>
+        <input type="checkbox" id="guide-xcenter" />
+        <span class="dot dot-green"></span> ½ x-height
+      </label>
+      <label>
+        <input type="checkbox" id="guide-capcenter" checked />
+        <span class="dot dot-orange"></span> ½ cap height
+      </label>
+    </div>
+  </div>
+
+  <div class="meta" id="meta"></div>
+  <div class="icon-grid" id="icon-grid"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const icons = [
+      {{#each assets}}
+      { name: "{{@key}}", cp: {{lookup ../codepoints @key}} },
+      {{/each}}
+    ]
+
+    // BTG Sans metrics (UPM=1000) used to position guides
+    // Guide bottom = (descent + offset_above_baseline) / UPM * iconSize
+    const UPM = 1000, DESCENT = 200, X_HEIGHT = 500, CAP_HEIGHT = 700
+
+    function guideBottom(offsetAboveBaseline, iSize) {
+      return (DESCENT + offsetAboveBaseline) / UPM * iSize
+    }
+
+    function render() {
+      const text     = document.getElementById('text-input').value || 'Texto'
+      const textSize = +document.getElementById('text-size').value
+      const iconSize = +document.getElementById('icon-size').value
+      const weight   = document.getElementById('weight-select').value
+      const showBase = document.getElementById('guide-baseline').checked
+      const showXC   = document.getElementById('guide-xcenter').checked
+      const showCapC = document.getElementById('guide-capcenter').checked
+
+      // Guide positions for the icon element (icon establishes the line box height)
+      const bBase = guideBottom(0, iconSize).toFixed(2)
+      const bXC   = guideBottom(X_HEIGHT / 2, iconSize).toFixed(2)
+      const bCapC = guideBottom(CAP_HEIGHT / 2, iconSize).toFixed(2)
+
+      const guides = [
+        showBase ? `<div class="guide-baseline"  style="bottom:${bBase}px;"></div>` : '',
+        showXC   ? `<div class="guide-xcenter"   style="bottom:${bXC}px;"></div>`   : '',
+        showCapC ? `<div class="guide-capcenter" style="bottom:${bCapC}px;"></div>` : '',
+      ].join('')
+
+      const grid = document.getElementById('icon-grid')
+      document.getElementById('meta').textContent = `${icons.length} íconos`
+      grid.innerHTML = ''
+
+      icons.forEach(icon => {
+        const char = String.fromCodePoint(icon.cp)
+        const hex  = icon.cp.toString(16).toUpperCase().padStart(4, '0')
+
+        const card = document.createElement('div')
+        card.className = 'icon-card'
+        card.innerHTML = `
+          <span class="row-label before">antes — default</span>
+          <div class="compare-row">
+            <span class="row-icon before" style="font-size:${iconSize}px;">${char}</span><span class="row-text" style="font-size:${textSize}px;font-weight:${weight};">${text}</span>
+            ${guides}
+          </div>
+
+          <hr class="row-divider">
+
+          <span class="row-label after">después — BTG Sans</span>
+          <div class="compare-row">
+            <span class="row-icon after" style="font-size:${iconSize}px;">${char}</span><span class="row-text" style="font-size:${textSize}px;font-weight:${weight};">${text}</span>
+            ${guides}
+          </div>
+
+          <div class="card-footer">
+            <span class="icon-name">${icon.name}</span>
+            <span class="icon-cp">U+${hex}</span>
+          </div>
+        `
+
+        card.onclick = () => {
+          const cls = `icon-${icon.name}`
+          navigator.clipboard?.writeText(cls)
+          card.classList.add('flash')
+          setTimeout(() => card.classList.remove('flash'), 600)
+          showToast(cls)
+        }
+
+        grid.appendChild(card)
+      })
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast')
+      toast.textContent = `Copiado: .${text}`
+      toast.classList.add('show')
+      setTimeout(() => toast.classList.remove('show'), 2000)
+    }
+
+    document.getElementById('text-input').addEventListener('input', render)
+    document.getElementById('weight-select').addEventListener('change', render)
+    document.getElementById('guide-baseline').addEventListener('change', render)
+    document.getElementById('guide-xcenter').addEventListener('change', render)
+    document.getElementById('guide-capcenter').addEventListener('change', render)
+
+    document.getElementById('text-size').addEventListener('input', function() {
+      document.getElementById('text-size-val').textContent = this.value + 'px'
+      render()
+    })
+
+    document.getElementById('icon-size').addEventListener('input', function() {
+      document.getElementById('icon-size-val').textContent = this.value + 'px'
+      render()
+    })
+
+    render()
+  </script>
+</body>
+</html>
